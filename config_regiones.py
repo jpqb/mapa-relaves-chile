@@ -1,7 +1,7 @@
 """Configuración de regiones de Chile y fuentes oficiales para el proyecto.
 
 Permite ejecutar el piloto en la Región de Coquimbo (COD_REGION = 4) y
-reutilizar el mismo flujo en cualquier otra región del país sin cambiar código.
+reutilizar el mismo flujo (piloto + Fase 1 ambiental) en cualquier otra región.
 """
 
 from pathlib import Path
@@ -12,6 +12,9 @@ OUTPUT_DIR = BASE_DIR / "output"
 
 # Radios de proximidad en kilómetros (convertidos a metros en CRS métrico)
 RADIOS_KM = [1, 5, 10]
+
+# Umbral de proximidad directa de un depósito a cauce superficial (Red Hidrográfica MOP/DGA)
+UMBRAL_CAUCE_M = 500
 
 # Estados Sernageomin 2026:
 # - ELIMINADO se excluye del análisis y visualización (depósito retirado).
@@ -55,6 +58,12 @@ FUENTES_OFICIALES = {
         "portal": "https://www.sernageomin.cl",
         "archivo": "sernageomin_relaves_2026_poligonos.geojson",
     },
+    "relaves_geoquimica": {
+        "nombre": "Sernageomin — Registro Geoquímico de Depósitos de Relaves 2026",
+        "url": "https://services1.arcgis.com/OyjvVdFTl5hfSdX3/ArcGIS/rest/services/Catastro_Relaves_Dashboard/FeatureServer/2",
+        "portal": "https://www.sernageomin.cl",
+        "archivo": "sernageomin_geoquimica_relaves_2026.geojson",
+    },
     "manzanas_entidades": {
         "nombre": "INE Chile — Censo 2024: Manzanas y Entidades Rurales (Manzanas_Entidades_CPV24)",
         "url": "https://services5.arcgis.com/hUyD8u3TeZLKPe4T/arcgis/rest/services/Censo2024_v2/FeatureServer/5",
@@ -72,6 +81,24 @@ FUENTES_OFICIALES = {
         "url": "https://censo2024.ine.gob.cl/wp-content/uploads/2025/03/D1_Poblacion-censada-por-sexo-y-edad-en-grupos-quinquenales.xlsx",
         "portal": "https://censo2024.ine.gob.cl/estadisticas/",
         "archivo": "ine_censo2024_D1_poblacion_oficial.xlsx",
+    },
+    "red_hidrografica": {
+        "nombre": "MOP / DGA — Red Hidrográfica Oficial (Escala 1:250.000)",
+        "url": "https://rest-sit.mop.gob.cl/arcgis/rest/services/MAPA_BASE/RED_HIDROGRAFICA/MapServer/16",
+        "portal": "https://rest-sit.mop.gob.cl/arcgis/rest/services/MAPA_BASE/RED_HIDROGRAFICA/MapServer",
+        "archivo_tpl": "mop_red_hidrografica_r{cod:02d}.geojson",
+    },
+    "apr_doh": {
+        "nombre": "MOP / DOH — Sistemas de Agua Potable Rural (APR / SSR)",
+        "url": "https://rest-sit.mop.gob.cl/arcgis/rest/services/DOH/APR/MapServer/0",
+        "portal": "https://rest-sit.mop.gob.cl/arcgis/rest/services/DOH/APR/MapServer",
+        "archivo_tpl": "mop_doh_apr_r{cod:02d}.geojson",
+    },
+    "snaspe": {
+        "nombre": "MOP / CONAF — Áreas de Zonas Protegidas (SNASPE)",
+        "url": "https://rest-sit.mop.gob.cl/arcgis/rest/services/MAPA_BASE/SNASPE/MapServer/0",
+        "portal": "https://rest-sit.mop.gob.cl/arcgis/rest/services/MAPA_BASE/SNASPE/MapServer",
+        "archivo_tpl": "mop_snaspe_r{cod:02d}.geojson",
     },
 }
 

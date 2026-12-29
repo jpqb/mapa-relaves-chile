@@ -2,19 +2,20 @@
 
 Mapa web interactivo, flujo reproducible en Python (`GeoPandas` + `Folium`) y tabla comunal para difusión y docencia sobre la **cercanía espacial entre depósitos de relaves y población** en Chile, comenzando con el piloto de la **Región de Coquimbo** y preparado para ejecutarse en cualquiera de las 16 regiones del país.
 
-> **Advertencia metodológica:** **Cercanía no equivale a riesgo.** Este proyecto mide exclusivamente distancia geométrica horizontal (en línea recta) entre zonas censales pobladas y depósitos de relaves catastrados. No evalúa estabilidad estructural, sismicidad, dirección de drenaje/cuencas, polvo fugitivo, calidad de aguas ni exposición sanitaria real.
+> **Advertencia metodológica:** **Cercanía no equivale a riesgo, y la susceptibilidad ambiental potencial (Fase 1) no equivale a contaminación ni riesgo geotécnico comprobado.** Este proyecto integra distancia geométrica horizontal con indicadores oficiales desagregados (muro aguas arriba, geoquímica en depósito, conectividad con red hidrográfica, población vulnerable, fuente de agua y sistemas APR). No reemplaza modelación física de colapso, dispersión atmosférica ni muestreos ambientales en receptores.
 
 ---
 
-## Entregables del piloto (Región de Coquimbo)
+## Entregables del piloto + Fase 1 (Región de Coquimbo)
 
-- **Mapa web interactivo publicable:** `index.html` (autocontenido, responsivo para celular, en español y con paleta apta para daltonismo).
-- **Tabla comunal de resultados:** `output/coquimbo_relaves_poblacion_comunal.csv` (UTF-8 con BOM para abrir directamente en Excel).
+- **Mapa web interactivo publicable:** `index.html` (autocontenido, responsivo para celular, en español, con paleta apta para daltonismo, selector de 4 indicadores comunales × 3 radios y capas ambientales ocultables).
+- **Tabla comunal enriquecida (Piloto + Fase 1):** `output/coquimbo_relaves_poblacion_comunal.csv` (UTF-8 con BOM).
+- **Ficha técnica y geoquímica por depósito (Fase 1):** `output/coquimbo_relaves_enriquecidos_fase1.csv` (424 depósitos: 420 en Coquimbo + 4 de regiones vecinas a ≤10 km).
 - **Auditoría y sensibilidad en JSON:** `output/coquimbo_verificacion_y_sensibilidad.json`.
 - **Scripts reproducibles:**
   - `config_regiones.py` (catálogo de las 16 regiones con CRS métrico óptimo y metadatos de fuentes).
-  - `scripts/01_descargar_datos.py` (descarga directa desde servicios oficiales de Sernageomin e INE).
-  - `scripts/02_procesar_y_generar_mapa.py` (análisis espacial, verificaciones y generación de CSV + mapa web).
+  - `scripts/01_descargar_datos.py` (descarga directa desde servicios oficiales de Sernageomin, INE y MOP).
+  - `scripts/02_procesar_y_generar_mapa.py` (análisis espacial, cruces Fase 1, verificaciones y generación de CSV + mapa web).
 
 ---
 
@@ -29,6 +30,10 @@ Todos los datos provienen exclusivamente de fuentes oficiales públicas de Chile
 | **Censo 2024: Manzanas y Entidades Rurales** | INE Chile | [ArcGIS REST `Censo2024_v2/FeatureServer/5`](https://services5.arcgis.com/hUyD8u3TeZLKPe4T/arcgis/rest/services/Censo2024_v2/FeatureServer/5) (vía [visualizador.ine.gob.cl](https://visualizador.ine.gob.cl/)) | `EPSG:4674` (SIRGAS 2000) | 13-03-2026 (`Manzanas_Entidades_CPV24`, 15.320 polígonos en Coquimbo) | 29-12-2026 |
 | **Censo 2024: Límites y Población Comunal** | INE Chile | [ArcGIS REST `Censo2024_v2/FeatureServer/11`](https://services5.arcgis.com/hUyD8u3TeZLKPe4T/arcgis/rest/services/Censo2024_v2/FeatureServer/11) | `EPSG:4674` (SIRGAS 2000) | 08-02-2026 (`Comunal_CPV24`, 15 comunas en Coquimbo) | 29-12-2026 |
 | **Censo 2024: Tabla Oficial D1 (verificación)** | INE Chile | [D1_Poblacion-censada-por-sexo-y-edad-en-grupos-quinquenales.xlsx](https://censo2024.ine.gob.cl/wp-content/uploads/2025/03/D1_Poblacion-censada-por-sexo-y-edad-en-grupos-quinquenales.xlsx) (vía [censo2024.ine.gob.cl/estadisticas](https://censo2024.ine.gob.cl/estadisticas/)) | Tabular | 27-03-2025 | 29-12-2026 |
+| **Registro Geoquímico de Depósitos de Relaves 2026** | Sernageomin | [ArcGIS REST `Catastro_Relaves_Dashboard/FeatureServer/2`](https://services1.arcgis.com/OyjvVdFTl5hfSdX3/ArcGIS/rest/services/Catastro_Relaves_Dashboard/FeatureServer/2) | `EPSG:3857` | 22-10-2026 (2.131 muestras nacionales; 1.128 en Coquimbo) | 29-12-2026 |
+| **Red Hidrográfica Oficial (1:250.000)** | MOP / DGA | [ArcGIS REST `MAPA_BASE/RED_HIDROGRAFICA/MapServer/16`](https://rest-sit.mop.gob.cl/arcgis/rest/services/MAPA_BASE/RED_HIDROGRAFICA/MapServer/16) | `EPSG:32719` | Servicio vigente MOP (1.238 tramos en entorno regional) | 29-12-2026 |
+| **Agua Potable Rural (APR / SSR)** | MOP / DOH | [ArcGIS REST `DOH/APR/MapServer/0`](https://rest-sit.mop.gob.cl/arcgis/rest/services/DOH/APR/MapServer/0) | `EPSG:4674` | Servicio vigente MOP (215 sistemas dentro de Coquimbo) | 29-12-2026 |
+| **Áreas y Zonas Protegidas (SNASPE y Sitios Prioritarios)** | MOP / CONAF | [ArcGIS REST `MAPA_BASE/SNASPE/MapServer/0`](https://rest-sit.mop.gob.cl/arcgis/rest/services/MAPA_BASE/SNASPE/MapServer/0) | `EPSG:4674` | Servicio vigente MOP (36 polígonos intersectando Coquimbo) | 29-12-2026 |
 
 ---
 
@@ -95,6 +100,22 @@ Todos los datos provienen exclusivamente de fuentes oficiales públicas de Chile
 | **Total Coquimbo** | **832.864** | **420** | **67.057 (8,05 %)** | **429.387 (51,56 %)** | **638.305 (76,64 %)** |
 
 *(Ordenado por % de población a ≤1 km. Detalle completo y análisis de sensibilidad en `output/coquimbo_relaves_poblacion_comunal.csv`).*
+
+### 3.1 Indicadores ambientales desagregados — Fase 1 (Región de Coquimbo)
+
+Sin construir puntajes compuestos con pesos arbitrarios, la Fase 1 incorpora indicadores transparentes de peligro en la fuente, conectividad hídrica y receptores vulnerables:
+
+| Indicador ambiental (Región de Coquimbo) | ≤ 1 km | ≤ 5 km | ≤ 10 km | Base regional |
+|---|---:|---:|---:|---:|
+| **Población total cercana** | 67.057 (8,05 %) | 429.387 (51,56 %) | 638.305 (76,64 %) | 832.864 hab. |
+| **Población vulnerable (niños 0–13 y adultos mayores 60+)** | 27.081 (8,76 %) | 159.038 (51,43 %) | 236.322 (76,43 %) | 309.207 hab. |
+| **Viviendas con agua de pozo/noria o río/vertiente** | 702 (6,04 %) | 5.051 (43,42 %) | 8.169 (70,23 %) | 11.632 viv. |
+| **Población cercana a depósitos con muro «aguas arriba»** | 27.330 (3,28 %) | 68.735 (8,25 %) | 149.512 (17,95 %) | 832.864 hab. (171 dep.) |
+| **Sistemas de Agua Potable Rural (APR / DOH)** | 19 (19.715 benef. est.) | 71 (66.245 benef. est.) | 142 (108.255 benef. est.) | 215 APR en región |
+
+- **Perfil de los 420 depósitos vigentes en Coquimbo:** **171 (40,7 %)** tienen método constructivo **aguas arriba** (concentrando la mayor exposición a ≤1 km en Andacollo: 85,02 %, Illapel: 38,60 % y Combarbalá: 24,67 %); **371 (88,3 %)** no registran resolución de Plan de Cierre (`RES_PDC_APRUEBA`); **45 (10,7 %)** se ubican a ≤500 m de la Red Hidrográfica oficial MOP/DGA (destacando Illapel con 20 y Combarbalá con 9); y **332 (79,0 %)** enlazan con muestras del Registro Geoquímico Sernageomin (≤500 m del borde del depósito).
+- **Áreas y zonas protegidas (capa MOP `SNASPE`):** **15 de 36** polígonos en la región están a ≤10 km de algún depósito, incluyendo áreas SNASPE estrictas como la **Reserva Nacional Las Chinchillas** (243 m) y el **Monumento Natural Pichasca** (1,14 km), además de Sitios Prioritarios de Biodiversidad (`SPB`, p. ej. *Humedales de la bahía de Tongoy* a 118 m) y zonas `ZOIT`/`ZPBC` contenidas en la capa oficial del MOP.
+- **Advertencia sobre geoquímica:** los valores de As, Pb, Cd, Hg, Cu (mg/kg) y S (%) mostrados en las fichas provienen de muestras tomadas *en el propio depósito de relaves* (cubeta, muro o sedimentos inmediatos) y no representan concentraciones medidas en suelos residenciales ni en agua potable.
 
 ---
 
