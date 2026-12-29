@@ -1,0 +1,194 @@
+# Relaves y población en Chile — Piloto Región de Coquimbo
+
+Mapa web interactivo, flujo reproducible en Python (`GeoPandas` + `Folium`) y tabla comunal para difusión y docencia sobre la **cercanía espacial entre depósitos de relaves y población** en Chile, comenzando con el piloto de la **Región de Coquimbo** y preparado para ejecutarse en cualquiera de las 16 regiones del país.
+
+> **Advertencia metodológica:** **Cercanía no equivale a riesgo.** Este proyecto mide exclusivamente distancia geométrica horizontal (en línea recta) entre zonas censales pobladas y depósitos de relaves catastrados. No evalúa estabilidad estructural, sismicidad, dirección de drenaje/cuencas, polvo fugitivo, calidad de aguas ni exposición sanitaria real.
+
+---
+
+## Entregables del piloto (Región de Coquimbo)
+
+- **Mapa web interactivo publicable:** `index.html` (autocontenido, responsivo para celular, en español y con paleta apta para daltonismo).
+- **Tabla comunal de resultados:** `output/coquimbo_relaves_poblacion_comunal.csv` (UTF-8 con BOM para abrir directamente en Excel).
+- **Auditoría y sensibilidad en JSON:** `output/coquimbo_verificacion_y_sensibilidad.json`.
+- **Scripts reproducibles:**
+  - `config_regiones.py` (catálogo de las 16 regiones con CRS métrico óptimo y metadatos de fuentes).
+  - `scripts/01_descargar_datos.py` (descarga directa desde servicios oficiales de Sernageomin e INE).
+  - `scripts/02_procesar_y_generar_mapa.py` (análisis espacial, verificaciones y generación de CSV + mapa web).
+
+---
+
+## 1. Fuentes oficiales de datos
+
+Todos los datos provienen exclusivamente de fuentes oficiales públicas de Chile, sin datos simulados ni estimaciones inventadas:
+
+| Conjunto de datos | Organismo | Servicio / Enlace oficial | CRS nativo | Última actualización oficial | Fecha de descarga |
+|---|---|---|---|---|---|
+| **Catastro Nacional de Depósitos de Relaves 2026 (Puntos)** | Sernageomin | [ArcGIS REST `Catastro_Relaves_Dashboard/FeatureServer/30`](https://services1.arcgis.com/OyjvVdFTl5hfSdX3/ArcGIS/rest/services/Catastro_Relaves_Dashboard/FeatureServer/30) (vía [sernageomin.cl](https://www.sernageomin.cl)) | `EPSG:3857` (atributos WGS84/UTM) | 22-10-2026 (`CD_R2026_FeatureToPoint`, 839 depósitos nacionales) | 29-12-2026 |
+| **Catastro Nacional de Depósitos de Relaves 2026 (Polígonos)** | Sernageomin | [ArcGIS REST `Catastro_Relaves_Dashboard/FeatureServer/31`](https://services1.arcgis.com/OyjvVdFTl5hfSdX3/ArcGIS/rest/services/Catastro_Relaves_Dashboard/FeatureServer/31) | `EPSG:3857` | 22-10-2026 (`CD_R2026`, 839 polígonos nacionales) | 29-12-2026 |
+| **Censo 2024: Manzanas y Entidades Rurales** | INE Chile | [ArcGIS REST `Censo2024_v2/FeatureServer/5`](https://services5.arcgis.com/hUyD8u3TeZLKPe4T/arcgis/rest/services/Censo2024_v2/FeatureServer/5) (vía [visualizador.ine.gob.cl](https://visualizador.ine.gob.cl/)) | `EPSG:4674` (SIRGAS 2000) | 13-03-2026 (`Manzanas_Entidades_CPV24`, 15.320 polígonos en Coquimbo) | 29-12-2026 |
+| **Censo 2024: Límites y Población Comunal** | INE Chile | [ArcGIS REST `Censo2024_v2/FeatureServer/11`](https://services5.arcgis.com/hUyD8u3TeZLKPe4T/arcgis/rest/services/Censo2024_v2/FeatureServer/11) | `EPSG:4674` (SIRGAS 2000) | 08-02-2026 (`Comunal_CPV24`, 15 comunas en Coquimbo) | 29-12-2026 |
+| **Censo 2024: Tabla Oficial D1 (verificación)** | INE Chile | [D1_Poblacion-censada-por-sexo-y-edad-en-grupos-quinquenales.xlsx](https://censo2024.ine.gob.cl/wp-content/uploads/2025/03/D1_Poblacion-censada-por-sexo-y-edad-en-grupos-quinquenales.xlsx) (vía [censo2024.ine.gob.cl/estadisticas](https://censo2024.ine.gob.cl/estadisticas/)) | Tabular | 27-03-2025 | 29-12-2026 |
+
+---
+
+## 2. Metodología
+
+### 2.1 Sistema de coordenadas y cálculo de distancias
+- Todas las capas se reproyectan al sistema métrico **WGS 84 / UTM Zona 19 Sur (`EPSG:32719`)** para el piloto de la Región de Coquimbo. Para regiones del sur de Chile (Maule a Magallanes), `config_regiones.py` selecciona automáticamente `EPSG:32718`.
+- Las distancias de **1, 5 y 10 km** se miden desde el **borde exterior del polígono oficial del depósito (`CD_R2026`)**, lo que refleja con mayor fidelidad la extensión real de grandes tranques (p. ej., El Mauro en Los Vilos ~10 km², Teck-CDA Hipógeno en Andacollo ~4,6 km² o Los Quillayes en Salamanca ~3,9 km²), manteniendo los puntos (`CD_R2026_FeatureToPoint`) para la visualización en el mapa web.
+
+### 2.2 Tratamiento de estados de relaves y regiones vecinas
+- Del Catastro Nacional 2026 (839 depósitos en Chile; 423 en Coquimbo) se **excluyen los depósitos con estado `ELIMINADO`** (11 a nivel nacional; 3 en Coquimbo: *Desconocido* en Andacollo, *Anta Colla 2* en Illapel y *Agua Grande* en La Higuera), por corresponder a depósitos retirados.
+- Se incluyen en el cálculo y en capas ocultables los **420 depósitos vigentes en Coquimbo**: **Activo** (44), **Inactivo** (170), **Abandonado** (195) y una 4.ª categoría **En construcción / En revisión** (9 en construcción + 2 en revisión).
+- Para evitar efectos de borde regional, el cálculo usa el **catastro nacional completo (828 depósitos no eliminados)**, incorporando automáticamente **4 depósitos de regiones vecinas** cuyo radio de 10 km incide sobre la Región de Coquimbo:
+  - `0256-3N` — *Planta Cachiyuyo / Cachiyuyo 1-2* (Vallenar, Atacama; Abandonado)
+  - `0738-5C` — *Planta Los Molles / Los Molles 1* (La Ligua, Valparaíso; Abandonado)
+  - `0752-5C` — *Planta Tránsito (Las Palmas) / Tranque 1-2-3-4* (Petorca, Valparaíso; Abandonado)
+  - `0754-5C` — *Planta Los Hoyos / Los Hoyos* (Petorca, Valparaíso; Abandonado)
+
+### 2.3 Prevención de doble conteo
+- Para cada radio (`r ∈ {1, 5, 10}` km), se generan buffers de `r × 1000` metros alrededor de todos los polígonos de relaves vigentes y se **disuelven en una única geometría (`union_all` / `unary_union`)** antes de cruzar con la población. Así, cada manzana o entidad censal solo puede contarse una vez aunque se ubique cerca de múltiples depósitos simultáneamente.
+
+### 2.4 Asignación de población de manzanas y entidades rurales (y error potencial)
+- **Criterio principal:** a cada polígono de `Manzanas_Entidades_CPV24` (11.915 manzanas urbanas, 1.357 manzanas de aldea y 2.048 entidades rurales en Coquimbo) se le asigna su población `n_per` completa al radio `r` si su **punto representativo interior (`representative_point()`)** cae dentro de la unión de buffers de radio `r`. A diferencia del centroide geométrico simple, `representative_point()` garantiza que el punto quede estrictamente dentro del polígono (útil en geometrías cóncavas o multipolígonos).
+- **Qué error puede introducir este método:**
+  - En **manzanas urbanas** (diagonal mediana de **135 m**, percentil 90 de **351 m**), el error de frontera es muy pequeño.
+  - En **entidades rurales** (diagonal mediana de **2,01 km**, percentil 90 de **10,25 km**, máximo de **90,38 km**), concentrar a todos los habitantes en un solo punto puede **subestimar** (si el caserío está dentro del radio pero el centro geométrico del polígono rural queda fuera) o **sobreestimar** (caso inverso).
+- **Análisis de sensibilidad incluido:** para cuantificar la magnitud de este error, el script calcula adicionalmente (y guarda en el CSV y JSON):
+  1. **Interpolación areal:** asigna la fracción de `n_per` proporcional al área del polígono dentro del buffer (suaviza saltos en el borde, pero asume densidad uniforme dentro de grandes predios rurales mayormente deshabitados).
+  2. **Distancia desde el punto oficial del relave (`CD_R2026_FeatureToPoint`):** mide el efecto de usar el punto del catastro en vez del borde del polígono del depósito.
+
+| Radio | Método principal (pto. interior + borde polígono) | Sensibilidad A: interpolación areal | Sensibilidad B: desde punto de relave |
+|---:|---:|---:|---:|
+| **≤ 1 km** | **67.057 hab. (8,05 %)** | 65.761,6 hab. (7,90 %) | 59.959 hab. (7,20 %) |
+| **≤ 5 km** | **429.387 hab. (51,56 %)** | 427.494,2 hab. (51,33 %) | 420.901 hab. (50,54 %) |
+| **≤ 10 km** | **638.305 hab. (76,64 %)** | 638.785,4 hab. (76,70 %) | 635.327 hab. (76,28 %) |
+
+> **Lectura metodológica:** a escala regional, la diferencia entre punto representativo e interpolación areal es menor a **0,25 puntos porcentuales** en los tres radios. Usar el **borde del polígono** del depósito en vez del punto oficial aumenta la población contabilizada a ≤1 km en **+7.098 personas (+0,85 pp)**, reflejando la extensión física real de los depósitos de mayor tamaño.
+
+### 2.5 Denominador del porcentaje y secreto estadístico INE
+- El porcentaje comunal se calcula usando como denominador la **población total oficial del INE (`Comunal_CPV24` / Excel D1 = 832.864 hab.)**, lo que representa una cota conservadora consistente con las cifras oficiales publicadas por comuna.
+- En el CSV también se informa la población efectivamente georreferenciada en manzanas/entidades (`817.236 hab.`), la brecha no asignada (`15.628 hab.`, **1,88 %**) y el porcentaje calculado sobre población georreferenciada (`pct_cercana_*_sobre_georef`).
+
+---
+
+## 3. Resultados principales — Región de Coquimbo
+
+| Comuna | Población INE 2024 | Depósitos en comuna | Pob. ≤ 1 km (%) | Pob. ≤ 5 km (%) | Pob. ≤ 10 km (%) |
+|---|---:|---:|---:|---:|---:|
+| **Andacollo** | 11.566 | 128 | 10.006 (86,51 %) | 11.281 (97,54 %) | 11.517 (99,58 %) |
+| **Illapel** | 32.009 | 72 | 13.987 (43,70 %) | 27.542 (86,04 %) | 29.956 (93,59 %) |
+| **La Higuera** | 4.335 | 48 | 1.718 (39,63 %) | 1.970 (45,44 %) | 2.246 (51,81 %) |
+| **Combarbalá** | 12.954 | 30 | 3.493 (26,96 %) | 9.407 (72,62 %) | 11.283 (87,10 %) |
+| **Punitaqui** | 12.076 | 16 | 1.835 (15,20 %) | 8.253 (68,34 %) | 10.279 (85,12 %) |
+| **Río Hurtado** | 4.334 | 2 | 565 (13,04 %) | 1.917 (44,23 %) | 2.657 (61,31 %) |
+| **Salamanca** | 27.823 | 16 | 3.270 (11,75 %) | 19.169 (68,90 %) | 25.145 (90,37 %) |
+| **Coquimbo** | 263.719 | 15 | 25.323 (9,60 %) | 235.701 (89,38 %) | 246.687 (93,54 %) |
+| **Canela** | 9.639 | 6 | 830 (8,61 %) | 3.806 (39,49 %) | 6.048 (62,75 %) |
+| **Vicuña** | 28.047 | 23 | 717 (2,56 %) | 4.348 (15,50 %) | 6.721 (23,96 %) |
+| **Los Vilos** | 22.879 | 6 | 575 (2,51 %) | 1.196 (5,23 %) | 2.697 (11,79 %) |
+| **Monte Patria** | 29.997 | 13 | 432 (1,44 %) | 7.547 (25,16 %) | 21.531 (71,78 %) |
+| **La Serena** | 250.141 | 25 | 3.506 (1,40 %) | 44.003 (17,59 %) | 160.998 (64,36 %) |
+| **Ovalle** | 118.696 | 19 | 800 (0,67 %) | 52.516 (44,24 %) | 98.727 (83,18 %) |
+| **Paihuano** | 4.649 | 1 | 0 (0,00 %) | 731 (15,72 %) | 1.813 (39,00 %) |
+| **Total Coquimbo** | **832.864** | **420** | **67.057 (8,05 %)** | **429.387 (51,56 %)** | **638.305 (76,64 %)** |
+
+*(Ordenado por % de población a ≤1 km. Detalle completo y análisis de sensibilidad en `output/coquimbo_relaves_poblacion_comunal.csv`).*
+
+---
+
+## 4. Verificación y hallazgos de auditoría
+
+### 4.1 Cuadratura con cifras oficiales del INE
+- **`Comunal_CPV24` vs. Tabla Excel oficial `D1`:** coincidencia exacta (**diferencia = 0** en las 15 comunas; total regional = **832.864 hab.**).
+- **Discrepancia reportada (`Manzanas_Entidades_CPV24` vs. Total oficial INE):** la suma de `n_per` en los 15.320 polígonos de manzanas y entidades es **817.236 hab.**, es decir, **15.628 personas menos (−1,88 %)**.
+  - **Causa verificada:** en la capa de manzanas y entidades del INE no existen registros publicados con 1, 2 o 3 habitantes (el umbral de secreto estadístico suprime 2.922 polígonos poniéndolos en `n_per = 0` con `n_per_ = NULL`, mientras que 604 polígonos son genuinamente deshabitados). A ello se suma la población censada en viviendas colectivas, situación de calle o registros no asignables a manzana. Las mayores brechas ocurren en Coquimbo (−6.193; 2,35 %), Ovalle (−5.083; 4,28 %) y La Serena (−1.898; 0,76 %).
+
+### 4.2 Verificación geográfica de depósitos de relaves
+- **0 puntos fuera de Chile continental** sobre los 839 registros nacionales (`lon ∈ [-72,66631, -68,43531]`, `lat ∈ [-46,86235, -20,60912]`).
+- **0 geometrías nulas** y **0 discrepancias > 0,01°** entre la geometría del servicio y los campos `LATITUD`/`LONGITUD`.
+
+### 4.3 Revisión manual de 3 distancias (UTM `EPSG:32719` vs. Geodésica WGS84 y Haversine)
+
+| Caso | Unidad censal (`MANZENT` / Comuna / Coord. WGS84) | Depósito más cercano (`ID` / Nombre / Región) | Distancia `EPSG:32719` | Geodésica WGS84 (`pyproj.Geod`) | Haversine (esfera) | Diferencia UTM vs. Geodésica |
+|---|---|---|---:|---:|---:|---:|
+| **1. Urbano cercano (<1 km)** | `4103011001005` · Andacollo (320 hab.) `(-30.226845, -71.079739)` | `0320-4N` · Planta Arizona / Arizona 1 (Coquimbo, Abandonado) borde `(-30.225470, -71.078996)` | **168,35 m** | **168,33 m** | 168,69 m | 0,02 m (0,009 %) |
+| **2. Intermedio (2–7 km)** | `4101051011039` · La Serena (2.665 hab.) `(-29.950853, -71.253326)` | `0376-4N` · Planta San Ramón / San Ramón (Coquimbo, Abandonado) borde `(-29.985580, -71.238665)` | **4.102,12 m** | **4.101,38 m** | 4.111,62 m | 0,74 m (0,018 %) |
+| **3. Transfronterizo (región vecina)** | `4203042031091` · Los Vilos (50 hab., rural) `(-32.142566, -71.155827)` | `0752-5C` · Planta Tránsito (Las Palmas) / Tranque 1-2-3-4 (Petorca, **Valparaíso**, Abandonado) borde `(-32.172174, -71.147609)` | **3.373,83 m** | **3.373,47 m** | 3.381,91 m | 0,36 m (0,011 %) |
+
+Todas las distancias verificadas coinciden con la distancia geodésica real sobre el elipsoide WGS84 con error relativo inferior a **0,02 %**.
+
+---
+
+## 5. Limitaciones
+
+1. **Cercanía ≠ riesgo:** la distancia euclidiana ignora topografía, cuencas hidrográficas, vientos dominantes, ingeniería del muro, estado de cierre, monitoreos geotécnicos y composición geoquímica.
+2. **Secreto estadístico censal (1,88 % en Coquimbo):** las personas en manzanas/entidades suprimidas (<4 hab.) o sin polígono censal asignado no pueden ubicarse dentro o fuera de los radios; el porcentaje reportado constituye una cota conservadora.
+3. **Granularidad rural:** las entidades rurales extensas agregan viviendas dispersas en un único polígono (hasta 90 km de diagonal), introduciendo incertidumbre local en zonas rurales fronterizas a 1, 5 o 10 km.
+4. **Cobertura temporal y catastral:** refleja el estado del Catastro Sernageomin al 22-10-2026 y la población residente censada en 2024; excluye los depósitos marcados como `ELIMINADO` y no captura población flotante o laboral diurna.
+5. **Simplificación visual:** en `index.html`, los contornos comunales se simplifican a 120 m *exclusivamente para aligerar la visualización web en celulares*; todos los cálculos de población y distancias se ejecutan sobre las geometrías oficiales sin simplificar.
+
+---
+
+## 6. Cómo reproducir y extender a otras regiones de Chile
+
+### Requisitos
+```bash
+pip install geopandas folium openpyxl pandas
+```
+
+### Ejecutar el piloto (Región de Coquimbo, código `4`)
+```bash
+python scripts/01_descargar_datos.py --region 4
+python scripts/02_procesar_y_generar_mapa.py --region 4
+```
+
+### Ejecutar en cualquier otra región de Chile
+Basta cambiar `--region` por el código oficial del INE definido en `config_regiones.py` (por ejemplo, `3` = Atacama, `5` = Valparaíso, `13` = Metropolitana, `6` = O'Higgins):
+
+```bash
+python scripts/01_descargar_datos.py --region 3
+python scripts/02_procesar_y_generar_mapa.py --region 3
+```
+
+El script descargará las capas censales de esa región (reutilizando el catastro nacional de relaves ya descargado), aplicará el CRS métrico correspondiente (`EPSG:32719` o `EPSG:32718`), incluirá depósitos de regiones vecinas dentro de 10 km y guardará el CSV, la auditoría JSON y el mapa HTML en `output/`.
+
+---
+
+## 7. Publicación y ejecución en la nube vía API (GitHub Actions + GitHub Pages)
+
+El proyecto incluye el workflow `.github/workflows/actualizar_mapa.yml`, que descarga las fuentes oficiales, recalcula los indicadores, valida los resultados y publica automáticamente el mapa y los datos en **GitHub Pages** (costo $0 en repositorios públicos).
+
+### Paso 1: Subir la carpeta `mapa_relaves_chile` a un repositorio de GitHub
+```bash
+cd mapa_relaves_chile
+git init -b main
+git add .
+git commit -m "Piloto Coquimbo: mapa de cercanía relaves y población"
+git remote add origin https://github.com/<TU_USUARIO>/<TU_REPO>.git
+git push -u origin main
+```
+
+### Paso 2: Activar GitHub Pages (una sola vez)
+En tu repositorio de GitHub ve a **Settings → Pages → Build and deployment → Source** y selecciona **GitHub Actions**.
+
+Tras el primer despliegue, quedarán publicados automáticamente:
+- **Mapa web interactivo:** `https://<TU_USUARIO>.github.io/<TU_REPO>/`
+- **CSV descargable:** `https://<TU_USUARIO>.github.io/<TU_REPO>/output/coquimbo_relaves_poblacion_comunal.csv`
+- **JSON de auditoría:** `https://<TU_USUARIO>.github.io/<TU_REPO>/output/coquimbo_verificacion_y_sensibilidad.json`
+
+### Paso 3: Disparar la ejecución en la nube mediante la API REST de GitHub
+Además de ejecutarse automáticamente cada mes (`cron: 0 6 1 * *`) y manualmente desde la pestaña **Actions**, puedes gatillar el workflow desde cualquier sistema externo (n8n, scripts, etc.) usando un *Fine-grained Personal Access Token* con permiso `Actions: Read and write`:
+
+```bash
+curl -X POST \
+  -H "Accept: application/vnd.github+json" \
+  -H "Authorization: Bearer <TU_GITHUB_TOKEN>" \
+  -H "X-GitHub-Api-Version: 2022-11-28" \
+  https://api.github.com/repos/<TU_USUARIO>/<TU_REPO>/actions/workflows/actualizar_mapa.yml/dispatches \
+  -d '{"ref":"main","inputs":{"regiones":"4","forzar_descarga":true}}'
+```
+
+*(Para procesar varias regiones en una sola corrida, cambia `"regiones":"4"` por ejemplo a `"regiones":"3,4,5"`).*
+
