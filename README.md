@@ -1,21 +1,27 @@
-# Relaves y población en Chile — Piloto Región de Coquimbo
+# Relaves y población en Chile — Atacama, Coquimbo y Valparaíso (Fase 1)
 
-Mapa web interactivo, flujo reproducible en Python (`GeoPandas` + `Folium`) y tabla comunal para difusión y docencia sobre la **cercanía espacial entre depósitos de relaves y población** en Chile, comenzando con el piloto de la **Región de Coquimbo** y preparado para ejecutarse en cualquiera de las 16 regiones del país.
+Mapas web interactivos, vista comparativa regional, flujo reproducible en Python (`GeoPandas` + `Folium`) y tablas comunales para difusión y docencia sobre la **cercanía espacial y susceptibilidad ambiental potencial entre depósitos de relaves y población** en Chile. Actualmente cubre el corredor minero **Atacama, Coquimbo y Valparaíso** (**701 depósitos vigentes = 84,7 % del Catastro Nacional Sernageomin 2026**, 62 comunas y 3.028.097 habitantes) y está listo para escalarse a cualquier otra región.
 
 > **Advertencia metodológica:** **Cercanía no equivale a riesgo, y la susceptibilidad ambiental potencial (Fase 1) no equivale a contaminación ni riesgo geotécnico comprobado.** Este proyecto integra distancia geométrica horizontal con indicadores oficiales desagregados (muro aguas arriba, geoquímica en depósito, conectividad con red hidrográfica, población vulnerable, fuente de agua y sistemas APR). No reemplaza modelación física de colapso, dispersión atmosférica ni muestreos ambientales en receptores.
 
 ---
 
-## Entregables del piloto + Fase 1 (Región de Coquimbo)
+## Entregables publicados (Atacama, Coquimbo y Valparaíso)
 
-- **Mapa web interactivo publicable:** `index.html` (autocontenido, responsivo para celular, en español, con paleta apta para daltonismo, selector de 4 indicadores comunales × 3 radios y capas ambientales ocultables).
-- **Tabla comunal enriquecida (Piloto + Fase 1):** `output/coquimbo_relaves_poblacion_comunal.csv` (UTF-8 con BOM).
-- **Ficha técnica y geoquímica por depósito (Fase 1):** `output/coquimbo_relaves_enriquecidos_fase1.csv` (424 depósitos: 420 en Coquimbo + 4 de regiones vecinas a ≤10 km).
-- **Auditoría y sensibilidad en JSON:** `output/coquimbo_verificacion_y_sensibilidad.json`.
+- **Mapas web interactivos con selector de región:**
+  - `index.html` (Región de Coquimbo — portada por defecto)
+  - `atacama.html` (Región de Atacama)
+  - `valparaiso.html` (Región de Valparaíso — encuadre continental; Rapa Nui y Juan Fernández incluidos en los cálculos oficiales)
+- **Vista comparativa regional y ranking comunal:** `comparativa.html`
+- **Tablas CSV consolidadas (62 comunas y 701 depósitos vigentes):**
+  - `output/consolidado_relaves_poblacion_comunal.csv`
+  - `output/consolidado_relaves_enriquecidos_fase1.csv`
+- **Tablas CSV y auditorías JSON por región:** `output/{atacama,coquimbo,valparaiso}_relaves_poblacion_comunal.csv`, `output/{...}_relaves_enriquecidos_fase1.csv` y `output/{...}_verificacion_y_sensibilidad.json`.
 - **Scripts reproducibles:**
   - `config_regiones.py` (catálogo de las 16 regiones con CRS métrico óptimo y metadatos de fuentes).
   - `scripts/01_descargar_datos.py` (descarga directa desde servicios oficiales de Sernageomin, INE y MOP).
   - `scripts/02_procesar_y_generar_mapa.py` (análisis espacial, cruces Fase 1, verificaciones y generación de CSV + mapa web).
+  - `scripts/03_consolidar_y_portada.py` (consolidación multi-región y generación de `comparativa.html`).
 
 ---
 
@@ -78,7 +84,16 @@ Todos los datos provienen exclusivamente de fuentes oficiales públicas de Chile
 
 ---
 
-## 3. Resultados principales — Región de Coquimbo
+## 3. Resultados principales — Comparativa 3 regiones (Atacama, Coquimbo y Valparaíso)
+
+| Región | Comunas | Pob. INE 2024 | Depósitos vigentes (Aguas arriba) | Pob. ≤ 1 km (%) | Pob. ≤ 5 km (%) | Pob. ≤ 10 km (%) | APR ≤ 5 km |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| **Atacama (3)** | 9 | 299.180 | 200 (29) | 89.211 (29,82 %) | 269.311 (90,02 %) | 280.111 (93,63 %) | 9 / 47 |
+| **Coquimbo (4)** | 15 | 832.864 | 420 (171) | 67.057 (8,05 %) | 429.387 (51,56 %) | 638.305 (76,64 %) | 71 / 215 |
+| **Valparaíso (5)** | 38 | 1.896.053 | 81 (18) | 34.955 (1,84 %) | 184.473 (9,73 %) | 428.211 (22,58 %) | 48 / 205 |
+| **Total 3 regiones** | **62** | **3.028.097** | **701 (218)** | **191.223 (6,31 %)** | **883.171 (29,17 %)** | **1.346.627 (44,47 %)** | **128 / 467** |
+
+### Detalle comunal del piloto — Región de Coquimbo
 
 | Comuna | Población INE 2024 | Depósitos en comuna | Pob. ≤ 1 km (%) | Pob. ≤ 5 km (%) | Pob. ≤ 10 km (%) |
 |---|---:|---:|---:|---:|---:|

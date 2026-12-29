@@ -97,15 +97,17 @@ def geojson_tiene_campos(path: Path, requeridos: list[str]) -> bool:
         return False
 
 
-def calcular_bbox_geojson(path: Path, pad_deg: float = 0.15) -> tuple[float, float, float, float]:
+def calcular_bbox_geojson(path: Path, pad_deg: float = 0.15, solo_continental: bool = True) -> tuple[float, float, float, float]:
     with path.open("r", encoding="utf-8") as fh:
         fc = json.load(fh)
     xs, ys = [], []
 
     def walk(c):
         if isinstance(c[0], (int, float)):
-            xs.append(c[0])
-            ys.append(c[1])
+            lon, lat = c[0], c[1]
+            if (not solo_continental) or (-76.5 <= lon <= -66.0):
+                xs.append(lon)
+                ys.append(lat)
         else:
             for sub in c:
                 walk(sub)
@@ -114,6 +116,8 @@ def calcular_bbox_geojson(path: Path, pad_deg: float = 0.15) -> tuple[float, flo
         g = ft.get("geometry")
         if g and g.get("coordinates"):
             walk(g["coordinates"])
+    if not xs:
+        return calcular_bbox_geojson(path, pad_deg=pad_deg, solo_continental=False)
     return (min(xs) - pad_deg, min(ys) - pad_deg, max(xs) + pad_deg, max(ys) + pad_deg)
 
 

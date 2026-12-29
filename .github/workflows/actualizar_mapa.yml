@@ -5,12 +5,12 @@ on:
   workflow_dispatch:
     inputs:
       regiones:
-        description: "Código(s) de región INE separados por coma (ej: 4 para Coquimbo, o 3,4,5)"
+        description: "Código(s) de región INE separados por coma (ej: 3,4,5 para Atacama, Coquimbo y Valparaíso)"
         required: false
-        default: "4"
+        default: "3,4,5"
         type: string
       forzar_descarga:
-        description: "Forzar nueva descarga desde Sernageomin e INE"
+        description: "Forzar nueva descarga desde Sernageomin, INE y MOP"
         required: false
         default: true
         type: boolean
@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   build:
-    name: Descargar datos oficiales y generar mapa
+    name: Descargar datos oficiales y generar mapas
     runs-on: ubuntu-latest
     steps:
       - name: Descargar repositorio
@@ -54,7 +54,7 @@ jobs:
 
       - name: Descargar fuentes oficiales y procesar región(es)
         env:
-          REGIONES_INPUT: ${{ inputs.regiones || '4' }}
+          REGIONES_INPUT: ${{ inputs.regiones || '3,4,5' }}
           FORZAR: ${{ inputs.forzar_descarga }}
         run: |
           IFS=',' read -ra REGS <<< "$REGIONES_INPUT"
@@ -62,20 +62,26 @@ jobs:
           if [ "$FORZAR" = "true" ] || [ "${{ github.event_name }}" = "schedule" ]; then
             FORCE_FLAG="--force"
           fi
+          FIRST=1
           for raw_reg in "${REGS[@]}"; do
             reg=$(echo "$raw_reg" | tr -d '[:space:]')
             echo "=== Procesando región $reg ==="
-            python scripts/01_descargar_datos.py --region "$reg" $FORCE_FLAG
-            python scripts/02_procesar_y_generar_mapa.py --region "$reg"
+            if [ "$FIRST" -eq 1 ]; then
+              python scripts/01_descargar_datos.py --region "$reg" $FORCE_FLAG
+              FIRST=0
+            else
+              python scripts/01_descargar_datos.py --region "$reg"
+            fi
+            python scripts/02_procesar_y_generar_mapa.py --region "$reg" --nav-regiones "$REGIONES_INPUT"
           done
+          python scripts/03_consolidar_y_portada.py --regiones "$REGIONES_INPUT"
 
       - name: Preparar sitio publicable para GitHub Pages
         run: |
           mkdir -p _site/output
-          cp index.html _site/index.html
+          cp *.html _site/
           cp output/*.csv _site/output/
           cp output/*.json _site/output/
-          cp output/*_index.html _site/output/ 2>/dev/null || true
           cp README.md _site/README.md
           touch _site/.nojekyll
 
@@ -87,12 +93,12 @@ jobs:
         with:
           path: "_site"
 
-      - name: Guardar CSV y auditoría como artefacto descargable del workflow
+      - name: Guardar mapas, CSV y auditoría como artefacto del workflow
         uses: actions/upload-artifact@v4
         with:
           name: resultados-relaves-chile
           path: |
-            index.html
+            *.html
             output/*.csv
             output/*.json
           retention-days: 30

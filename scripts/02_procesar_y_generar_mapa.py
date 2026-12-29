@@ -397,6 +397,14 @@ def construir_popup_relave(row: pd.Series, es_vecino: bool) -> str:
     )
 
 
+# Regiones publicadas en el selector web (en orden norte-sur; extensible a las 9 regiones mineras)
+REGIONES_NAV_DEFAULT = [3, 4, 5]
+
+
+def archivo_html_region(cod_region: int) -> str:
+    return "index.html" if cod_region == 4 else f"{REGIONES_CHILE[cod_region]['slug']}.html"
+
+
 def generar_mapa_folium(
     comunas_wgs: gpd.GeoDataFrame,
     relaves_mapa_wgs: gpd.GeoDataFrame,
@@ -406,9 +414,13 @@ def generar_mapa_folium(
     snaspe_wgs: gpd.GeoDataFrame,
     resumen_regional: dict,
     reg_info: dict,
+    cod_region: int,
+    regiones_nav: list[int],
     out_html: Path,
 ) -> None:
-    bounds = comunas_wgs.total_bounds
+    # Encuadre continental (evita que Rapa Nui / Juan Fernández en Valparaíso alejen el zoom al océano)
+    com_cont = comunas_wgs[comunas_wgs.geometry.bounds["maxx"] > -76.5]
+    bounds = com_cont.total_bounds if len(com_cont) else comunas_wgs.total_bounds
     center_lat = (bounds[1] + bounds[3]) / 2
     center_lon = (bounds[0] + bounds[2]) / 2
 
@@ -593,8 +605,17 @@ def generar_mapa_folium(
 
     m.fit_bounds([[bounds[1], bounds[0]], [bounds[3], bounds[2]]], padding=(20, 20))
 
-    # 4. Interfaz responsiva (selector indicador + selector radio + capas ocultables + leyenda)
+    # 4. Interfaz responsiva (selector región + selector indicador + selector radio + capas + leyenda)
     map_var = m.get_name()
+    slug = reg_info["slug"]
+    reg_options_html = ""
+    for rc in regiones_nav:
+        if rc in REGIONES_CHILE:
+            r_href = archivo_html_region(rc)
+            r_nom = html.escape(REGIONES_CHILE[rc]["nombre"])
+            sel = " selected" if rc == cod_region else ""
+            reg_options_html += f"<option value='{r_href}'{sel}>{r_nom}</option>"
+
     legend_rows = "".join(
         f"<div class='leg-item'><span class='leg-swatch' style='background:{color};'></span><span>{label}</span></div>"
         for _, _, color, label in CLASES_COROPLETA
@@ -778,7 +799,12 @@ def generar_mapa_folium(
 
     <aside id="controlPanel" class="control-panel" aria-label="Controles del mapa">
       <h1 class="panel-title">Relaves y población en Chile</h1>
-      <p class="panel-sub"><b>{html.escape(reg_info['nombre'])}</b> &middot; Piloto + Fase 1 ambiental</p>
+      <p class="panel-sub">Piloto + Fase 1 ambiental &middot; <a href="comparativa.html" style="color:#1D356B;font-weight:700;text-decoration:none;">&#128202; Comparativa y CSV &rarr;</a></p>
+
+      <div class="sec-label">Región</div>
+      <select id="regionSelect" class="ind-select" onchange="if(this.value) window.location.href=this.value;" aria-label="Selector de región">
+        {reg_options_html}
+      </select>
 
       <div class="sec-label">Indicador comunal (color del mapa)</div>
       <select id="indSelect" class="ind-select" onchange="setIndicador(this.value)">
@@ -832,6 +858,10 @@ def generar_mapa_folium(
       <div class="leg-grid">{legend_rows}</div>
 
       <div class="panel-foot">
+        <div style="margin-bottom:5px;">
+          <a href="output/{slug}_relaves_poblacion_comunal.csv" download style="color:#1D356B;font-weight:700;text-decoration:none;">&#11015;&#65039; Descargar CSV comunal</a> &middot;
+          <a href="output/{slug}_relaves_enriquecidos_fase1.csv" download style="color:#1D356B;font-weight:700;text-decoration:none;">CSV relaves</a>
+        </div>
         <b>Fuentes:</b> Sernageomin 2026 (Catastro y Registro Geoquímico), INE Censo 2024 y MOP (DGA/DOH/SNASPE). Distancias en {html.escape(reg_info['crs_metrico'])}.
       </div>
     </aside>
@@ -971,9 +1001,13 @@ def generar_mapa_folium(
     print(f"[MAPA GUARDADO] {out_html} ({out_html.stat().st_size / 1e6:.2f} MB)")
 
 
-def procesar_region(cod_region: int) -> None:
+def procesar_region(cod_region: int, regiones_nav: list[int] | None = None) -> None:
     if cod_region not in REGIONES_CHILE:
         raise ValueError(f"Código de región inválido: {cod_region}")
+    if regiones_nav is None:
+        regiones_nav = list(REGIONES_NAV_DEFAULT)
+    if cod_region not in regiones_nav:
+        regiones_nav = sorted(set(regiones_nav + [cod_region]))
 
     reg_info = REGIONES_CHILE[cod_region]
     crs_m = reg_info["crs_metrico"]
@@ -1408,10 +1442,10 @@ def procesar_region(cod_region: int) -> None:
     audit_path.write_text(json.dumps(audit, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"[AUDITORÍA GUARDADA] {audit_path}")
 
-    # 9. Generar mapa web Folium
+    # 9. Generar mapa web Folium (en la raíz: index.html para Coquimbo y <slug>.html para otras regiones)
     comunas_merge = comunas.merge(df_comunas, left_on="CUT", right_on="cut", how="left")
     red_hidro_wgs = red_hidro_reg_m.to_crs("EPSG:4326") if len(red_hidro_reg_m) else red_hidro
-    html_path = (BASE_DIR / "index.html") if cod_region == 4 else (OUTPUT_DIR / f"{slug}_index.html")
+    html_path = BASE_DIR / archivo_html_region(cod_region)
     generar_mapa_folium(
         comunas_wgs=comunas_merge,
         relaves_mapa_wgs=relaves_mapa_wgs,
@@ -1421,6 +1455,8 @@ def procesar_region(cod_region: int) -> None:
         snaspe_wgs=snaspe_reg_wgs,
         resumen_regional=resumen_regional,
         reg_info=reg_info,
+        cod_region=cod_region,
+        regiones_nav=regiones_nav,
         out_html=html_path,
     )
 
@@ -1441,8 +1477,15 @@ def procesar_region(cod_region: int) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Procesa cercanía + Fase 1 ambiental y genera mapa Folium.")
     parser.add_argument("--region", type=int, default=4, help="Código numérico de región INE (default: 4 = Coquimbo)")
+    parser.add_argument(
+        "--nav-regiones",
+        type=str,
+        default="3,4,5",
+        help="Lista de códigos de regiones separadas por coma para el selector web (default: 3,4,5)",
+    )
     args = parser.parse_args()
-    procesar_region(args.region)
+    nav = [int(x.strip()) for x in args.nav_regiones.split(",") if x.strip()]
+    procesar_region(args.region, regiones_nav=nav)
 
 
 if __name__ == "__main__":
