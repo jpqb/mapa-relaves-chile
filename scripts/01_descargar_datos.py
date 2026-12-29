@@ -56,7 +56,11 @@ CAMPOS_GEOQUIMICA = [
     "OBJECTID", "ID", "NOMBRE_EMP", "NOMBRE_FAE", "NOMBRE_INS", "ESTADO_INS",
     "ORIGEN", "REGION", "COMUNA", "UTM_NORTE", "UTM_ESTE",
     "CON_AS", "CON_PB", "CON_CD", "CON_HG", "CON_CU", "CON_ZN", "CON_CR",
-    "CON_NI", "CON_SB", "POR_S",
+    "CON_NI", "CON_SB", "CON_CO", "CON_V", "CON_MO", "CON_AG", "CON_AU",
+    "CON_SC", "CON_Y",
+    "CON_LA", "CON_CE", "CON_PR", "CON_ND", "CON_SM", "CON_EU", "CON_GD",
+    "CON_TB", "CON_DY", "CON_HO", "CON_ER", "CON_TM", "CON_YB", "CON_LU",
+    "POR_S", "POR_FE2O3", "POR_SIO2", "POR_AL2O3",
 ]
 
 CAMPOS_RED_HIDRO = ["OBJECTID", "ID", "NOMBRE", "TIPO", "ESCALA", "region"]
@@ -287,6 +291,7 @@ def descargar_region(cod_region: int, force: bool = False) -> None:
         where="1=1",
         out_fields=",".join(CAMPOS_GEOQUIMICA),
         batch_size=1000,
+        required_fields=["CON_CO", "CON_V", "CON_MO", "CON_LA", "CON_ND", "CON_Y", "POR_FE2O3", "POR_SIO2"],
         force=force,
     )
 

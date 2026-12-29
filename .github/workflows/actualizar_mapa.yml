@@ -86,6 +86,7 @@ jobs:
             python scripts/02_procesar_y_generar_mapa.py --region "$reg" --nav-regiones "$REGIONES_INPUT"
           done
           python scripts/04_generar_mapa_nacional.py
+          python scripts/05_economia_circular.py
 
       - name: Preparar sitio publicable para GitHub Pages
         run: |

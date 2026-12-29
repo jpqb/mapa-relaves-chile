@@ -11,11 +11,13 @@ Mapa web nacional interactivo (con selección de **todo Chile, macrozonas o cual
 - **Mapa Nacional Interactivo (`index.html`, 2,34 MB):** cubre las 16 regiones / 345 comunas y los 828 depósitos vigentes, con botones de grupo (**Todo Chile**, **Con relaves (9)**, **Norte Grande**, **Norte Chico**, **Zona Central**, **Sur y Austral**), checkboxes individuales para combinar libremente cualquier conjunto de regiones, recálculo en vivo de KPIs, selector de 4 indicadores × 3 radios (1, 5 y 10 km) y encuadre automático.
 - **Mapas regionales detallados** (con Red Hidrográfica completa MOP/DGA y SNASPE) para las 9 regiones con relaves: `tarapaca.html`, `antofagasta.html`, `atacama.html`, `coquimbo.html`, `valparaiso.html`, `metropolitana.html`, `ohiggins.html`, `maule.html` y `aysen.html`.
 - **Vista comparativa nacional y Top 25 comunas:** `comparativa.html`.
+- **Mapa de Economía Circular Minera (`economia_circular.html`, 1,54 MB):** tamizaje nacional de **Minería Secundaria** (Cu, Co, Tierras Raras REY, V, Mo, Ag y Fe₂O₃) y candidatos a **«Doble Dividendo»** (pasivos abandonados/inactivos con presión territorial y alto potencial geoquímico preliminar), más tabla descargable `output/chile_economia_circular_relaves.csv`.
 - **Tablas CSV consolidadas nacionales:**
   - `output/consolidado_relaves_poblacion_comunal.csv` (345 comunas, 16 regiones)
   - `output/consolidado_relaves_enriquecidos_fase1.csv` (828 depósitos vigentes con geoquímica y distancia a cauces)
+  - `output/chile_economia_circular_relaves.csv` (828 depósitos con minerales críticos, REY y exposición individual)
 - **Scripts reproducibles:**
-  - `config_regiones.py`, `scripts/01_descargar_datos.py`, `scripts/02_procesar_y_generar_mapa.py`, `scripts/04_generar_mapa_nacional.py`.
+  - `config_regiones.py`, `scripts/01_descargar_datos.py`, `scripts/02_procesar_y_generar_mapa.py`, `scripts/04_generar_mapa_nacional.py`, `scripts/05_economia_circular.py`.
 
 ---
 
@@ -101,6 +103,27 @@ Todos los datos provienen exclusivamente de fuentes oficiales públicas de Chile
 - **Población vulnerable (0–13 y 60+) a nivel nacional:** 77.661 (≤1 km), 449.858 (≤5 km) y 1.250.518 (≤10 km).
 - **Población cerca de depósitos con muro «aguas arriba» (231 en Chile):** 56.837 (≤1 km), 317.762 (≤5 km) y 444.202 (≤10 km).
 - **Sistemas APR cercanos (MOP/DOH):** 27 (≤1 km), 160 (≤5 km) y 352 (≤10 km).
+
+### 3.2 Economía Circular Minera — Minería Secundaria y «Doble Dividendo» (`economia_circular.html`)
+
+Sobre los **828 depósitos vigentes** del Catastro Nacional Sernageomin 2026 (**637** enlazados a ≤500 m con las 2.131 muestras del Registro Geoquímico oficial), `scripts/05_economia_circular.py` calcula la mediana geoquímica por depósito de **7 minerales críticos/valorizables** y los cruza con la exposición territorial individual de cada depósito:
+
+| Mineral crítico / valorizable | Mediana nacional (p50) | Umbral Top 25 % (p75) | Umbral Top 10 % (p90) | Máximo (mediana depósito) |
+|---|---:|---:|---:|---:|
+| **Cobre (`Cu`)** | 1.267 g/T (0,13 %) | 2.560 g/T (0,26 %) | 3.979 g/T (0,40 %) | 23.285 g/T (2,33 %) |
+| **Cobalto (`Co`)** | 13,0 g/T | 21,0 g/T | 35,0 g/T | 527,0 g/T |
+| **Tierras Raras + Y + Sc (`REY`)** | 122,6 g/T | 152,8 g/T | 193,7 g/T | 2.321,8 g/T |
+| **Vanadio (`V`)** | 136,0 g/T | 166,0 g/T | 203,4 g/T | 699,0 g/T |
+| **Molibdeno (`Mo`)** | 10,0 g/T | 18,6 g/T | 45,4 g/T | 1.074,0 g/T |
+| **Plata (`Ag`)** | 8,3 g/T | 13,6 g/T | 26,0 g/T | 384,9 g/T |
+| **Hierro (`Fe₂O₃`)** | 9,33 % | 13,69 % | 20,60 % | 72,78 % |
+
+- **Clasificación transparente de «Doble Dividendo» (828 depósitos):**
+  - **230 en Doble Dividendo Prioritario** (Coquimbo 131, Atacama 52, Valparaíso 19, Antofagasta 9, RM 7, O'Higgins 6, Aysén 5, Maule 1): pasivos (`ABANDONADO` / `INACTIVO`) con presión territorial (población ≤5 km, muro aguas arriba, cauce ≤500 m o APR ≤5 km) y al menos un mineral en el **Top 10 % nacional (≥p90)**.
+  - **179 en Doble Dividendo Potencial:** pasivos con presión territorial y al menos un mineral en **Top 25 % (≥p75)**.
+  - **125 en Potencial Minero (Top 25 %):** activos o pasivos remotos con mineral ≥p75.
+  - **103 con geoquímica bajo p75** y **191 sin muestra geoquímica** en el registro Sernageomin.
+- **Limitación clave:** el potencial geoquímico preliminar **no equivale a viabilidad económica ni a reserva minera explotable** (las muestras son superficiales/puntuales y el tonelaje catastrado es el *autorizado*, sin estudios de recuperación metalúrgica ni de costos).
 
 ### Detalle comunal del piloto — Región de Coquimbo
 

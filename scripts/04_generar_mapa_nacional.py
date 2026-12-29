@@ -644,7 +644,7 @@ def generar_nacional() -> None:
 
     <aside id="controlPanel" class="control-panel" aria-label="Controles del mapa nacional">
       <h1 class="panel-title">Relaves y población en Chile</h1>
-      <p class="panel-sub">16 regiones (345 comunas) &middot; <a href="comparativa.html" style="color:#1D356B;font-weight:700;text-decoration:none;">&#128202; Tabla nacional y CSV &rarr;</a></p>
+      <p class="panel-sub">16 reg. &middot; <a href="comparativa.html" style="color:#1D356B;font-weight:700;text-decoration:none;">&#128202; Tabla</a> &middot; <a href="economia_circular.html" style="color:#065F46;font-weight:700;text-decoration:none;">&#9851;&#65039; Economía Circular</a></p>
 
       <div class="sec-label">
         <span>Regiones o grupos</span>
@@ -1188,7 +1188,10 @@ def generar_comparativa_nacional(df_com_all: pd.DataFrame, df_rel_all: pd.DataFr
         <h1>Relaves y población en Chile — Comparativa Nacional</h1>
         <p class="lead">Cobertura completa: <b>16 regiones · {len(df_com_all)} comunas · {fmt_int(tot_rel)} depósitos vigentes</b> (100 % del Catastro Nacional Sernageomin 2026).</p>
       </div>
-      <a class="nav-pill" href="index.html">&#128506;&#65039; Volver al Mapa Nacional Interactivo</a>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;">
+        <a class="nav-pill" href="index.html">&#128506;&#65039; Mapa Nacional</a>
+        <a class="nav-pill" style="background:#065F46;" href="economia_circular.html">&#9851;&#65039; Economía Circular</a>
+      </div>
     </header>
 
     <section class="cards">

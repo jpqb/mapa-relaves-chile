@@ -1,0 +1,83 @@
+{
+  "total_depositos": 828,
+  "depositos_con_geoquimica": 637,
+  "categorias": {
+    "Doble Dividendo Prioritario": 230,
+    "Sin muestra geoquímica": 191,
+    "Doble Dividendo Potencial": 179,
+    "Potencial Minero (Top 25 %)": 125,
+    "Geoquímica bajo p75": 103
+  },
+  "umbrales_nacionales": {
+    "cu": {
+      "col": "cu_med_gt",
+      "nombre": "Cobre (Cu)",
+      "unidad": "g/T",
+      "n_dep": 637,
+      "p50": 1267.0,
+      "p75": 2560.0,
+      "p90": 3978.8,
+      "max": 23285.0
+    },
+    "co": {
+      "col": "co_med_gt",
+      "nombre": "Cobalto (Co)",
+      "unidad": "g/T",
+      "n_dep": 637,
+      "p50": 13.0,
+      "p75": 21.0,
+      "p90": 35.0,
+      "max": 527.0
+    },
+    "rey": {
+      "col": "rey_med_gt",
+      "nombre": "Tierras Raras + Y + Sc (REY)",
+      "unidad": "g/T",
+      "n_dep": 637,
+      "p50": 122.61,
+      "p75": 152.82,
+      "p90": 193.7,
+      "max": 2321.84
+    },
+    "v": {
+      "col": "v_med_gt",
+      "nombre": "Vanadio (V)",
+      "unidad": "g/T",
+      "n_dep": 637,
+      "p50": 136.0,
+      "p75": 166.0,
+      "p90": 203.4,
+      "max": 699.0
+    },
+    "mo": {
+      "col": "mo_med_gt",
+      "nombre": "Molibdeno (Mo)",
+      "unidad": "g/T",
+      "n_dep": 637,
+      "p50": 10.0,
+      "p75": 18.62,
+      "p90": 45.36,
+      "max": 1074.0
+    },
+    "ag": {
+      "col": "ag_med_gt",
+      "nombre": "Plata (Ag)",
+      "unidad": "g/T",
+      "n_dep": 637,
+      "p50": 8.26,
+      "p75": 13.6,
+      "p90": 25.98,
+      "max": 384.94
+    },
+    "fe": {
+      "col": "fe2o3_med_pct",
+      "nombre": "Hierro (Fe₂O₃)",
+      "unidad": "%",
+      "n_dep": 637,
+      "p50": 9.33,
+      "p75": 13.69,
+      "p90": 20.6,
+      "max": 72.78
+    }
+  }
+}
