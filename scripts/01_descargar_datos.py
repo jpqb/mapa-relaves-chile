@@ -342,11 +342,78 @@ def descargar_region(cod_region: int, force: bool = False) -> None:
     print("Descarga finalizada.")
 
 
+def descargar_comunas_chile_simplificado(force: bool = False) -> Path:
+    """Construye la capa comunal nacional simplificada (345 comunas) en ~3 segundos.
+
+    Combina geometrías simplificadas oficiales del INE (Limites_DPA_Censal_C17_2025/14)
+    con los atributos censales completos de Comunal_CPV24 (returnGeometry=false).
+    """
+    out_path = DATA_RAW_DIR / "ine_censo2024_comunas_chile_simp.geojson"
+    if out_path.exists() and not force and geojson_tiene_campos(out_path, ["n_edad_0_5", "n_fuente_agua_pozo"]):
+        print(f"[OK] Ya existe: {out_path.name} ({out_path.stat().st_size / 1e6:.2f} MB)")
+        return out_path
+    print("Descargando atributos censales nacionales (345 comunas) + geometrías INE simplificadas...")
+    # 1) Atributos censales exactos de Comunal_CPV24 (sin geometría -> instantáneo)
+    attr_resp = fetch_json(
+        FUENTES_OFICIALES["comunas"]["url"] + "/query",
+        data={
+            "where": "1=1",
+            "outFields": ",".join(CAMPOS_COMUNAS),
+            "returnGeometry": "false",
+            "f": "json",
+        },
+        timeout=60,
+    )
+    attrs_by_cut = {int(ft["attributes"]["CUT"]): ft["attributes"] for ft in attr_resp.get("features", [])}
+
+    # 2) Geometrías oficiales simplificadas de comunas INE (Comunas_Simp16R_Grs)
+    geom_url = "https://services5.arcgis.com/hUyD8u3TeZLKPe4T/arcgis/rest/services/Limites_DPA_Censal_C17_2025/FeatureServer/14/query"
+    geom_resp = fetch_json(
+        geom_url,
+        data={
+            "where": "1=1",
+            "outFields": "CUT,NOM_REGION,NOM_PROVINCIA,NOM_COMUNA",
+            "outSR": "4326",
+            "f": "geojson",
+        },
+        timeout=90,
+    )
+    merged_feats = []
+    for ft in geom_resp.get("features", []):
+        raw_cut = ft.get("properties", {}).get("CUT")
+        if raw_cut is None:
+            continue
+        cut_int = int(str(raw_cut).strip())
+        if cut_int in attrs_by_cut:
+            merged_feats.append({
+                "type": "Feature",
+                "geometry": ft["geometry"],
+                "properties": attrs_by_cut[cut_int],
+            })
+
+    payload = {
+        "type": "FeatureCollection",
+        "name": "Comunas_Chile_CPV24_Simp",
+        "source_url": FUENTES_OFICIALES["comunas"]["url"],
+        "downloaded_crs": "EPSG:4326",
+        "download_date_utc": datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M UTC"),
+        "features": merged_feats,
+    }
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    with out_path.open("w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False)
+    print(f"[GUARDADO] {out_path} ({len(merged_feats)} comunas, {out_path.stat().st_size / 1e6:.2f} MB)")
+    return out_path
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Descarga datos oficiales Sernageomin + INE Censo 2024 + MOP.")
     parser.add_argument("--region", type=int, default=4, help="Código numérico de región INE (default: 4 = Coquimbo)")
+    parser.add_argument("--nacional-comunas", action="store_true", help="Descargar también capa comunal nacional simplificada")
     parser.add_argument("--force", action="store_true", help="Sobrescribir archivos existentes")
     args = parser.parse_args()
+    if args.nacional_comunas:
+        descargar_comunas_chile_simplificado(force=args.force)
     descargar_region(args.region, force=args.force)
 
 

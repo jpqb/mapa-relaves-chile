@@ -1,13 +1,13 @@
-name: Actualizar y publicar mapa de relaves
+name: Actualizar y publicar mapa nacional de relaves
 
 on:
   # 1) Ejecución manual desde GitHub o vía API REST (workflow_dispatch)
   workflow_dispatch:
     inputs:
       regiones:
-        description: "Código(s) de región INE separados por coma (ej: 3,4,5 para Atacama, Coquimbo y Valparaíso)"
+        description: "Códigos de regiones con relaves separados por coma (default: las 9 regiones del Catastro 2026)"
         required: false
-        default: "3,4,5"
+        default: "1,2,3,4,5,13,6,7,11"
         type: string
       forzar_descarga:
         description: "Forzar nueva descarga desde Sernageomin, INE y MOP"
@@ -34,7 +34,7 @@ concurrency:
 
 jobs:
   build:
-    name: Descargar datos oficiales y generar mapas
+    name: Descargar datos oficiales y generar mapas (16 regiones)
     runs-on: ubuntu-latest
     steps:
       - name: Descargar repositorio
@@ -52,9 +52,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Descargar fuentes oficiales y procesar región(es)
+      - name: Descargar fuentes oficiales y procesar regiones con relaves
         env:
-          REGIONES_INPUT: ${{ inputs.regiones || '3,4,5' }}
+          REGIONES_INPUT: ${{ inputs.regiones || '1,2,3,4,5,13,6,7,11' }}
           FORZAR: ${{ inputs.forzar_descarga }}
         run: |
           IFS=',' read -ra REGS <<< "$REGIONES_INPUT"
@@ -67,14 +67,14 @@ jobs:
             reg=$(echo "$raw_reg" | tr -d '[:space:]')
             echo "=== Procesando región $reg ==="
             if [ "$FIRST" -eq 1 ]; then
-              python scripts/01_descargar_datos.py --region "$reg" $FORCE_FLAG
+              python scripts/01_descargar_datos.py --region "$reg" --nacional-comunas $FORCE_FLAG
               FIRST=0
             else
               python scripts/01_descargar_datos.py --region "$reg"
             fi
             python scripts/02_procesar_y_generar_mapa.py --region "$reg" --nav-regiones "$REGIONES_INPUT"
           done
-          python scripts/03_consolidar_y_portada.py --regiones "$REGIONES_INPUT"
+          python scripts/04_generar_mapa_nacional.py
 
       - name: Preparar sitio publicable para GitHub Pages
         run: |

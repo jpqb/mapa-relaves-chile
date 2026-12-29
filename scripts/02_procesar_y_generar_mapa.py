@@ -397,12 +397,12 @@ def construir_popup_relave(row: pd.Series, es_vecino: bool) -> str:
     )
 
 
-# Regiones publicadas en el selector web (en orden norte-sur; extensible a las 9 regiones mineras)
-REGIONES_NAV_DEFAULT = [3, 4, 5]
+# Regiones con relaves en el selector de mapas detallados (orden norte-sur)
+REGIONES_NAV_DEFAULT = [1, 2, 3, 4, 5, 13, 6, 7, 11]
 
 
 def archivo_html_region(cod_region: int) -> str:
-    return "index.html" if cod_region == 4 else f"{REGIONES_CHILE[cod_region]['slug']}.html"
+    return f"{REGIONES_CHILE[cod_region]['slug']}.html"
 
 
 def generar_mapa_folium(
@@ -608,7 +608,7 @@ def generar_mapa_folium(
     # 4. Interfaz responsiva (selector región + selector indicador + selector radio + capas + leyenda)
     map_var = m.get_name()
     slug = reg_info["slug"]
-    reg_options_html = ""
+    reg_options_html = "<option value='index.html'>&#127464;&#127473; Todo Chile / Grupos (multi-región)</option>"
     for rc in regiones_nav:
         if rc in REGIONES_CHILE:
             r_href = archivo_html_region(rc)
@@ -799,7 +799,7 @@ def generar_mapa_folium(
 
     <aside id="controlPanel" class="control-panel" aria-label="Controles del mapa">
       <h1 class="panel-title">Relaves y población en Chile</h1>
-      <p class="panel-sub">Piloto + Fase 1 ambiental &middot; <a href="comparativa.html" style="color:#1D356B;font-weight:700;text-decoration:none;">&#128202; Comparativa y CSV &rarr;</a></p>
+      <p class="panel-sub"><a href="index.html" style="color:#1D356B;font-weight:700;text-decoration:none;">&#128506;&#65039; Mapa Nacional</a> &middot; <a href="comparativa.html" style="color:#1D356B;font-weight:700;text-decoration:none;">&#128202; Tabla nacional y CSV</a></p>
 
       <div class="sec-label">Región</div>
       <select id="regionSelect" class="ind-select" onchange="if(this.value) window.location.href=this.value;" aria-label="Selector de región">
@@ -1480,8 +1480,8 @@ def main() -> None:
     parser.add_argument(
         "--nav-regiones",
         type=str,
-        default="3,4,5",
-        help="Lista de códigos de regiones separadas por coma para el selector web (default: 3,4,5)",
+        default="1,2,3,4,5,13,6,7,11",
+        help="Lista de códigos de regiones separadas por coma para el selector web",
     )
     args = parser.parse_args()
     nav = [int(x.strip()) for x in args.nav_regiones.split(",") if x.strip()]

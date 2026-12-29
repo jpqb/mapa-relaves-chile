@@ -1,27 +1,21 @@
-# Relaves y población en Chile — Atacama, Coquimbo y Valparaíso (Fase 1)
+# Relaves y población en Chile — Atlas Nacional Interactivo (16 regiones, Fase 1)
 
-Mapas web interactivos, vista comparativa regional, flujo reproducible en Python (`GeoPandas` + `Folium`) y tablas comunales para difusión y docencia sobre la **cercanía espacial y susceptibilidad ambiental potencial entre depósitos de relaves y población** en Chile. Actualmente cubre el corredor minero **Atacama, Coquimbo y Valparaíso** (**701 depósitos vigentes = 84,7 % del Catastro Nacional Sernageomin 2026**, 62 comunas y 3.028.097 habitantes) y está listo para escalarse a cualquier otra región.
+Mapa web nacional interactivo (con selección de **todo Chile, macrozonas o cualquier combinación libre de regiones**), mapas regionales detallados, vista comparativa nacional, flujo reproducible en Python (`GeoPandas` + `Folium`) y tablas comunales para difusión y docencia sobre la **cercanía espacial y susceptibilidad ambiental potencial entre depósitos de relaves y población** en Chile. Cubre el **100 % del Catastro Nacional Sernageomin 2026** (**828 depósitos vigentes**, 16 regiones, 345 comunas cartografiadas y 18.480.372 habitantes + 60 hab. de Antártica).
 
 > **Advertencia metodológica:** **Cercanía no equivale a riesgo, y la susceptibilidad ambiental potencial (Fase 1) no equivale a contaminación ni riesgo geotécnico comprobado.** Este proyecto integra distancia geométrica horizontal con indicadores oficiales desagregados (muro aguas arriba, geoquímica en depósito, conectividad con red hidrográfica, población vulnerable, fuente de agua y sistemas APR). No reemplaza modelación física de colapso, dispersión atmosférica ni muestreos ambientales en receptores.
 
 ---
 
-## Entregables publicados (Atacama, Coquimbo y Valparaíso)
+## Entregables publicados (Todo Chile — 16 regiones)
 
-- **Mapas web interactivos con selector de región:**
-  - `index.html` (Región de Coquimbo — portada por defecto)
-  - `atacama.html` (Región de Atacama)
-  - `valparaiso.html` (Región de Valparaíso — encuadre continental; Rapa Nui y Juan Fernández incluidos en los cálculos oficiales)
-- **Vista comparativa regional y ranking comunal:** `comparativa.html`
-- **Tablas CSV consolidadas (62 comunas y 701 depósitos vigentes):**
-  - `output/consolidado_relaves_poblacion_comunal.csv`
-  - `output/consolidado_relaves_enriquecidos_fase1.csv`
-- **Tablas CSV y auditorías JSON por región:** `output/{atacama,coquimbo,valparaiso}_relaves_poblacion_comunal.csv`, `output/{...}_relaves_enriquecidos_fase1.csv` y `output/{...}_verificacion_y_sensibilidad.json`.
+- **Mapa Nacional Interactivo (`index.html`, 2,34 MB):** cubre las 16 regiones / 345 comunas y los 828 depósitos vigentes, con botones de grupo (**Todo Chile**, **Con relaves (9)**, **Norte Grande**, **Norte Chico**, **Zona Central**, **Sur y Austral**), checkboxes individuales para combinar libremente cualquier conjunto de regiones, recálculo en vivo de KPIs, selector de 4 indicadores × 3 radios (1, 5 y 10 km) y encuadre automático.
+- **Mapas regionales detallados** (con Red Hidrográfica completa MOP/DGA y SNASPE) para las 9 regiones con relaves: `tarapaca.html`, `antofagasta.html`, `atacama.html`, `coquimbo.html`, `valparaiso.html`, `metropolitana.html`, `ohiggins.html`, `maule.html` y `aysen.html`.
+- **Vista comparativa nacional y Top 25 comunas:** `comparativa.html`.
+- **Tablas CSV consolidadas nacionales:**
+  - `output/consolidado_relaves_poblacion_comunal.csv` (345 comunas, 16 regiones)
+  - `output/consolidado_relaves_enriquecidos_fase1.csv` (828 depósitos vigentes con geoquímica y distancia a cauces)
 - **Scripts reproducibles:**
-  - `config_regiones.py` (catálogo de las 16 regiones con CRS métrico óptimo y metadatos de fuentes).
-  - `scripts/01_descargar_datos.py` (descarga directa desde servicios oficiales de Sernageomin, INE y MOP).
-  - `scripts/02_procesar_y_generar_mapa.py` (análisis espacial, cruces Fase 1, verificaciones y generación de CSV + mapa web).
-  - `scripts/03_consolidar_y_portada.py` (consolidación multi-región y generación de `comparativa.html`).
+  - `config_regiones.py`, `scripts/01_descargar_datos.py`, `scripts/02_procesar_y_generar_mapa.py`, `scripts/04_generar_mapa_nacional.py`.
 
 ---
 
@@ -84,14 +78,29 @@ Todos los datos provienen exclusivamente de fuentes oficiales públicas de Chile
 
 ---
 
-## 3. Resultados principales — Comparativa 3 regiones (Atacama, Coquimbo y Valparaíso)
+## 3. Resultados principales — Resumen Nacional (16 regiones de Chile)
 
-| Región | Comunas | Pob. INE 2024 | Depósitos vigentes (Aguas arriba) | Pob. ≤ 1 km (%) | Pob. ≤ 5 km (%) | Pob. ≤ 10 km (%) | APR ≤ 5 km |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| **Atacama (3)** | 9 | 299.180 | 200 (29) | 89.211 (29,82 %) | 269.311 (90,02 %) | 280.111 (93,63 %) | 9 / 47 |
-| **Coquimbo (4)** | 15 | 832.864 | 420 (171) | 67.057 (8,05 %) | 429.387 (51,56 %) | 638.305 (76,64 %) | 71 / 215 |
-| **Valparaíso (5)** | 38 | 1.896.053 | 81 (18) | 34.955 (1,84 %) | 184.473 (9,73 %) | 428.211 (22,58 %) | 48 / 205 |
-| **Total 3 regiones** | **62** | **3.028.097** | **701 (218)** | **191.223 (6,31 %)** | **883.171 (29,17 %)** | **1.346.627 (44,47 %)** | **128 / 467** |
+| Región | Pob. INE 2024 | Depósitos vigentes (Aguas arriba) | Pob. ≤ 1 km (%) | Pob. ≤ 5 km (%) | Pob. ≤ 10 km (%) | APR ≤ 5 km |
+|---|---:|---:|---:|---:|---:|---:|
+| **Arica y Parinacota (15)** | 244.569 | 0 (0) | 0 (0,00 %) | 0 (0,00 %) | 0 (0,00 %) | 0 |
+| **Tarapacá (1)** | 369.806 | 6 (0) | 0 (0,00 %) | 0 (0,00 %) | 0 (0,00 %) | 0 |
+| **Antofagasta (2)** | 635.416 | 57 (6) | 7.603 (1,20 %) | 21.368 (3,36 %) | 172.621 (27,17 %) | 1 |
+| **Atacama (3)** | 299.180 | 200 (29) | 89.211 (29,82 %) | 269.311 (90,02 %) | 280.111 (93,63 %) | 9 |
+| **Coquimbo (4)** | 832.864 | 420 (171) | 67.057 (8,05 %) | 429.387 (51,56 %) | 638.305 (76,64 %) | 71 |
+| **Valparaíso (5)** | 1.896.053 | 81 (18) | 34.955 (1,84 %) | 184.473 (9,73 %) | 428.211 (22,58 %) | 48 |
+| **Metropolitana (13)** | 7.400.741 | 27 (0) | 4.048 (0,05 %) | 279.871 (3,78 %) | 1.467.925 (19,83 %) | 15 |
+| **O'Higgins (6)** | 987.228 | 19 (5) | 3.390 (0,34 %) | 49.551 (5,02 %) | 432.265 (43,79 %) | 11 |
+| **Maule (7)** | 1.123.008 | 6 (0) | 41 (0,00 %) | 4.062 (0,36 %) | 11.360 (1,01 %) | 3 |
+| **Ñuble (16) a Los Lagos (10)** *(5 regiones)* | 4.424.285 | 0 (0) | 0 (0,00 %) | 0 (0,00 %) | 0 (0,00 %) | 0 |
+| **Aysén (11)** | 100.745 | 12 (2) | 18 (0,02 %) | 536 (0,53 %) | 834 (0,83 %) | 2 |
+| **Magallanes (12)*** | 166.477 | 0 (0) | 0 (0,00 %) | 0 (0,00 %) | 0 (0,00 %) | 0 |
+| **Total Chile (16 regiones · 345 comunas)*** | **18.480.372** | **828 (231)** | **206.323 (1,12 %)** | **1.238.559 (6,70 %)** | **3.431.632 (18,57 %)** | **160** |
+
+*\*Nota censal: el total nacional del Excel oficial D1 del INE es 18.480.432 hab. (346 comunas); la diferencia exacta de 60 hab. corresponde a la comuna de Antártica (`CUT 12202`, sin relaves), cuyo polígono no figura en `Comunal_CPV24`. En todas las 345 comunas cartografiadas la coincidencia con el Excel D1 es exacta (`diff = 0`).*
+
+- **Población vulnerable (0–13 y 60+) a nivel nacional:** 77.661 (≤1 km), 449.858 (≤5 km) y 1.250.518 (≤10 km).
+- **Población cerca de depósitos con muro «aguas arriba» (231 en Chile):** 56.837 (≤1 km), 317.762 (≤5 km) y 444.202 (≤10 km).
+- **Sistemas APR cercanos (MOP/DOH):** 27 (≤1 km), 160 (≤5 km) y 352 (≤10 km).
 
 ### Detalle comunal del piloto — Región de Coquimbo
 
