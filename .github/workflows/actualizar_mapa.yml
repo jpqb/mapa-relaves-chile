@@ -9,8 +9,8 @@ on:
         required: false
         default: "1,2,3,4,5,13,6,7,11"
         type: string
-      forzar_descarga:
-        description: "Forzar nueva descarga desde Sernageomin, INE y MOP"
+      recalcular_desde_apis:
+        description: "Descargar datos frescos desde Sernageomin/INE/MOP y recalcular (false = solo republicar)"
         required: false
         default: true
         type: boolean
@@ -19,7 +19,7 @@ on:
   schedule:
     - cron: "0 6 1 * *"
 
-  # 3) Publicación automática al actualizar la rama principal
+  # 3) Publicación rápida en GitHub Pages al actualizar la rama principal
   push:
     branches: ["main"]
 
@@ -34,13 +34,27 @@ concurrency:
 
 jobs:
   build:
-    name: Descargar datos oficiales y generar mapas (16 regiones)
+    name: Preparar y/o recalcular mapas (16 regiones)
     runs-on: ubuntu-latest
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
+      - name: Determinar si corresponde recalcular desde APIs
+        id: mode
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            echo "run_pipeline=true" >> $GITHUB_OUTPUT
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.recalcular_desde_apis }}" != "false" ]; then
+            echo "run_pipeline=true" >> $GITHUB_OUTPUT
+          elif [ ! -f index.html ] || [ ! -f comparativa.html ]; then
+            echo "run_pipeline=true" >> $GITHUB_OUTPUT
+          else
+            echo "run_pipeline=false" >> $GITHUB_OUTPUT
+          fi
+
       - name: Configurar Python 3.12
+        if: steps.mode.outputs.run_pipeline == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -48,26 +62,23 @@ jobs:
           cache-dependency-path: "requirements.txt"
 
       - name: Instalar dependencias geoespaciales
+        if: steps.mode.outputs.run_pipeline == 'true'
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
       - name: Descargar fuentes oficiales y procesar regiones con relaves
+        if: steps.mode.outputs.run_pipeline == 'true'
         env:
           REGIONES_INPUT: ${{ inputs.regiones || '1,2,3,4,5,13,6,7,11' }}
-          FORZAR: ${{ inputs.forzar_descarga }}
         run: |
           IFS=',' read -ra REGS <<< "$REGIONES_INPUT"
-          FORCE_FLAG=""
-          if [ "$FORZAR" = "true" ] || [ "${{ github.event_name }}" = "schedule" ]; then
-            FORCE_FLAG="--force"
-          fi
           FIRST=1
           for raw_reg in "${REGS[@]}"; do
             reg=$(echo "$raw_reg" | tr -d '[:space:]')
             echo "=== Procesando región $reg ==="
             if [ "$FIRST" -eq 1 ]; then
-              python scripts/01_descargar_datos.py --region "$reg" --nacional-comunas $FORCE_FLAG
+              python scripts/01_descargar_datos.py --region "$reg" --nacional-comunas --force
               FIRST=0
             else
               python scripts/01_descargar_datos.py --region "$reg"

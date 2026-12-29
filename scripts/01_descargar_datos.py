@@ -12,6 +12,7 @@ import datetime
 import json
 import ssl
 import sys
+import time
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -63,11 +64,21 @@ CAMPOS_APR = ["OBJECTID", "ID_IDE", "REGION", "PROVINCIA", "COMUNA", "NOMBRE_SSR
 CAMPOS_SNASPE = ["OBJECTID", "ID_AREA", "TIPO", "NOMBRE", "REGION", "PROVINCIA", "COMUNA", "DECRETO", "ADMINISTRA"]
 
 
-def fetch_bytes(url: str, data: dict | None = None, timeout: int = 90) -> bytes:
+def fetch_bytes(url: str, data: dict | None = None, timeout: int = 90, retries: int = 4) -> bytes:
     encoded = urllib.parse.urlencode(data).encode("utf-8") if data else None
-    req = urllib.request.Request(url, data=encoded, headers=HEADERS)
-    with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
-        return resp.read()
+    last_err: Exception | None = None
+    for attempt in range(1, retries + 1):
+        try:
+            req = urllib.request.Request(url, data=encoded, headers=HEADERS)
+            with urllib.request.urlopen(req, timeout=timeout, context=SSL_CTX) as resp:
+                return resp.read()
+        except Exception as exc:
+            last_err = exc
+            if attempt < retries:
+                wait_s = 2 ** attempt
+                print(f"  [reintento {attempt}/{retries - 1} en {wait_s}s] {url[:90]} -> {exc}", flush=True)
+                time.sleep(wait_s)
+    raise RuntimeError(f"Falló descarga tras {retries} intentos ({url}): {last_err}") from last_err
 
 
 def fetch_json(url: str, data: dict | None = None, timeout: int = 90) -> dict:
